@@ -533,6 +533,16 @@ body:not(.p-menu) #mfab{display:none!important}
 .mvtx{font-size:12.5px;line-height:1.45;color:#6b5f55;font-style:italic;margin-top:6px}
 .mvtx:empty{display:none}
 .mvtx b{font-style:normal;font-weight:700;color:#4a3f37}
+@container (min-width:621px){
+ /* hover box always wraps the whole line (names/prices are nowrap) */
+ .cm .ci,.cm .cl{max-width:none}
+ /* salads: each box fits its own text, not the tallest card in the row */
+ .c-sal .cg{align-items:start}
+ .c-sal .ci{align-self:start}
+ /* "Suitable for sharing" inside the hover box, same position as before */
+ .cm .cg .ci:has(.ci-sm){padding-bottom:1.4cqw;margin-bottom:-1.1cqw}
+ .cm .ci-sm{top:auto;bottom:.3cqw;margin-top:0}
+}
 
 #part-sunday{--sp:#FCF0DC;--si:#13373A}
 .sr-top{max-width:980px;margin:4px auto 16px}
