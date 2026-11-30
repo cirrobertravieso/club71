@@ -1549,20 +1549,27 @@ set();b.addEventListener('click',function(){off=!off;try{localStorage.setItem('c
 })();
 ;(()=>{ const B=document.body, bar=document.querySelector('.bar'), tabs=document.querySelector('.tabs'); if(!bar||!tabs) return;
  const root=document.documentElement; const setH=()=>root.style.setProperty('--tabh',tabs.offsetHeight+'px'); setH(); addEventListener('resize',setH);
- const TOP=90, IDLE=3000; let lastY=scrollY, hidden=false, t=null;
- const busy=()=>{ const mp=document.getElementById('markpanel'); if(mp&&mp.classList.contains('open')) return true;
-   if(matchMedia('(hover:hover)').matches&&(bar.matches(':hover')||tabs.matches(':hover'))) return true; const a=document.activeElement; return !!(a&&(bar.contains(a)||tabs.contains(a))&&a!==document.body); };
+ /* Scrolling (either way) hides the header; a click/tap on an empty spot toggles it; at the very top it is always shown. */
+ const TOP=90; let lastY=scrollY, hidden=false;
+ const busy=()=>{ const mp=document.getElementById('markpanel'); return !!(mp&&mp.classList.contains('open')); };
  function set(h){ if(h&&busy()) h=false; if(h===hidden) return; hidden=h; B.classList.toggle('hdr-off',h); }
- function arm(){ clearTimeout(t); t=setTimeout(()=>{ if(scrollY>TOP&&!busy()) set(true); else if(scrollY>TOP) arm(); },IDLE); }
  addEventListener('scroll',()=>{ const y=scrollY, dy=y-lastY; B.classList.toggle('hdr-float',y>TOP);
-   if(y<=TOP){ clearTimeout(t); set(false); lastY=y; return; }
+   if(y<=TOP){ set(false); lastY=y; return; }
    if(Math.abs(dy)<3) return;
-   if(dy>0) set(true); else { set(false); arm(); }
-   lastY=y; },{passive:true});
- addEventListener('wheel',e=>{ if(e.deltaY<0&&scrollY>TOP){ set(false); arm(); } },{passive:true});
- ['pointerdown','keydown'].forEach(ev=>bar.addEventListener(ev,()=>{ set(false); arm(); }));
- tabs.addEventListener('pointerdown',()=>{ set(false); arm(); });
- addEventListener('partchange',()=>{ set(false); if(scrollY>TOP) arm(); });
+   set(true); lastY=y; },{passive:true});
+ const SKIP='a,button,input,textarea,select,label,summary,audio,video,[role="button"],[contenteditable],.bar,.tabs,#markpanel,#markpop,#seltools,#trbox,.mopen,.mitem,mark.hl,.splay,.sb,[data-sopen],[data-open]';
+ let downX=0, downY=0;
+ addEventListener('pointerdown',e=>{ downX=e.clientX; downY=e.clientY; },{passive:true,capture:true});
+ addEventListener('click',e=>{
+   if(scrollY<=TOP) return;
+   if(e.defaultPrevented||e.button>0) return;
+   if(Math.abs(e.clientX-downX)>8||Math.abs(e.clientY-downY)>8) return;
+   const t=e.target; if(!(t instanceof Element)||t.closest(SKIP)) return;
+   if(B.classList.contains('wordmode')&&t.closest('.part')) return;
+   const sel=getSelection&&getSelection(); if(sel&&String(sel).trim()) return;
+   set(!hidden);
+ });
+ addEventListener('partchange',()=>{ set(false); });
 })();
 </script><script>
 ;(()=>{ const host=document.querySelector('#markbtn'); if(!host) return; const d=document;
