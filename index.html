@@ -1004,6 +1004,17 @@ body.af-on #mside .af-ok,body.af-on #bside .af-ok,body.af-on #mside .af-chk,body
 .spadd{border-color:#bbb;background:#fff;color:#666}
 .spbar i{color:#888}
 </style><style>
+.fld.mynote .fl{display:flex;align-items:center;gap:8px}
+.fld.mynote .fl>span:first-child{flex:1}
+.nplay{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid currentColor;background:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;line-height:0}
+.nplay.ok{color:#2E7D5B}.nplay.ok.playing{background:#2E7D5B;color:#fff}
+.nplay.stale{color:#D48A12}.nplay.stale.playing{background:#D48A12;color:#fff}
+.nplay.none{color:#B9B2A8;border-style:dashed}
+.nplay.abs{position:absolute;top:-4px;right:-4px;z-index:3}
+.spw:has(>.nplay.abs)>textarea.mnote{padding-right:34px!important}
+.nplaymsg{display:none;font-size:12px;color:#8a6a2a;background:#FFF6E0;border-radius:6px;padding:4px 8px;margin:2px 0 4px;font-family:Calibri,Carlito,sans-serif;font-style:normal}
+.nplaymsg.on{display:block}
+</style><style>
 #xfer{padding:10px 16px 14px;border-top:1px solid #eee;font-size:12.5px;color:#555}
 #xfer button{font:inherit;font-size:12.5px;border:1px solid var(--terra);background:#fff;color:var(--terra);border-radius:999px;padding:4px 12px;cursor:pointer}
 #xfer textarea{width:100%;box-sizing:border-box;height:90px;margin-top:8px;font:11px/1.3 ui-monospace,monospace;display:none}
@@ -2132,6 +2143,34 @@ set();b.addEventListener('click',function(){off=!off;try{localStorage.setItem('c
  function sweep(){ document.querySelectorAll('textarea.mnote').forEach(t=>{ if(t.offsetParent) check(t); }); }
  addEventListener('partchange',()=>setTimeout(sweep,120)); addEventListener('resize',()=>document.querySelectorAll('textarea.mnote').forEach(t=>{ if(t._sp) check(t,true); }));
  setInterval(sweep,1500); setTimeout(sweep,900);
+})();
+</script><script>
+;(()=>{ const NA={}, SRC='mv/n.mp3';
+ const hh=s=>{ s=(s||'').trim(); let x=5381; for(let i=0;i<s.length;i++) x=((x*33)+s.charCodeAt(i))>>>0; return x.toString(16); };
+ const PLAY='<svg viewBox="0 0 24 24" width="14" height="14"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
+ const STOP='<svg viewBox="0 0 24 24" width="13" height="13"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></svg>';
+ let A=null, cur=null, stopAt=0;
+ function stop(){ if(A) A.pause(); if(cur){ cur.classList.remove('playing'); cur.innerHTML=PLAY; } cur=null; }
+ function btnFor(t){ if(t._nb) return t._nb; const b=document.createElement('button'); b.type='button'; b.className='nplay'; b.innerHTML=PLAY; b.dataset.n=t.dataset.n;
+   const fl=t.closest('.fld.mynote')&&t.closest('.fld.mynote').querySelector('.fl');
+   if(fl){ fl.appendChild(b); } else { const w=t.closest('.spw')||t.parentElement; w.style.position='relative'; b.classList.add('abs'); w.appendChild(b); }
+   const msg=document.createElement('div'); msg.className='nplaymsg'; (fl?fl.parentElement:b.parentElement).insertBefore(msg,(fl?fl.nextSibling:null));
+   b._msg=msg; b._t=t; t._nb=b; return b; }
+ function state(t){ const b=btnFor(t), a=NA[t.dataset.n]; b.classList.remove('none','stale','ok');
+   if(!a){ b.classList.add('none'); b.title='Aún sin audio'; return; }
+   if(a[2]!==hh(t.value)){ b.classList.add('stale'); b.title='Audio del texto anterior'; } else { b.classList.add('ok'); b.title='Escuchar'; } }
+ function all(){ document.querySelectorAll('textarea.mnote').forEach(t=>{ if(t.offsetParent) state(t); }); }
+ document.addEventListener('click',ev=>{ const b=ev.target.closest('.nplay'); if(!b) return; ev.preventDefault(); ev.stopPropagation();
+   const t=b._t, a=NA[b.dataset.n], m=b._msg;
+   if(!a){ m.textContent='Aún sin audio. Cuando termines el texto, dile a Claude que te haga el audio. · No audio yet.'; m.classList.add('on'); setTimeout(()=>m.classList.remove('on'),4000); return; }
+   if(cur===b){ stop(); return; } stop();
+   if(b.classList.contains('stale')){ m.textContent='Este audio es del texto anterior: pídele a Claude que lo actualice. · Audio of the previous text.'; m.classList.add('on'); setTimeout(()=>m.classList.remove('on'),4000); }
+   if(!A){ A=new Audio(SRC); A.preload='auto'; A.addEventListener('timeupdate',()=>{ if(cur&&A.currentTime>=stopAt) stop(); }); A.addEventListener('ended',stop); }
+   cur=b; b.classList.add('playing'); b.innerHTML=STOP; stopAt=a[1];
+   const go=()=>{ try{ A.currentTime=a[0]; }catch(e){} A.play().catch(()=>stop()); };
+   if(A.readyState>=1) go(); else A.addEventListener('loadedmetadata',go,{once:true}); A.load&&A.readyState<1&&A.load(); },true);
+ document.addEventListener('input',ev=>{ const t=ev.target; if(t.classList&&t.classList.contains('mnote')) state(t); });
+ addEventListener('partchange',()=>setTimeout(all,150)); setTimeout(all,1000); setInterval(all,2000);
 })();
 </script><script>
 ;(()=>{ const pn=document.getElementById('markpanel'); if(!pn) return;
