@@ -1006,12 +1006,16 @@ body.af-on #mside .af-ok,body.af-on #bside .af-ok,body.af-on #mside .af-chk,body
 </style><style>
 .fld.mynote .fl{display:flex;align-items:center;gap:8px}
 .fld.mynote .fl>span:first-child{flex:1}
-.nplay{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid currentColor;background:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;line-height:0}
+.nbox{display:inline-flex;align-items:center;gap:6px;flex:none}
+.nbox.abs{position:absolute;top:-4px;right:-4px;z-index:3}
+.spw:has(>.nbox.abs)>textarea.mnote{padding-right:56px!important}
+.nmic{width:20px;height:20px;border-radius:50%;border:1px solid #C9BFB3;background:#fff;color:#9A8F84;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;line-height:0}
+.nmic.pend{background:#FFF1D6;border-color:#D48A12;color:#D48A12;animation:nmicp 1.6s ease-in-out infinite}
+.nmic.done{color:#2E7D5B;border-color:#9CC8B2}
+@keyframes nmicp{50%{box-shadow:0 0 0 4px rgba(212,138,18,.18)}}
+.nplay{width:28px;height:28px;border-radius:50%;border:1.5px solid currentColor;background:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;line-height:0}
 .nplay.ok{color:#2E7D5B}.nplay.ok.playing{background:#2E7D5B;color:#fff}
 .nplay.stale{color:#D48A12}.nplay.stale.playing{background:#D48A12;color:#fff}
-.nplay.none{color:#B9B2A8;border-style:dashed}
-.nplay.abs{position:absolute;top:-4px;right:-4px;z-index:3}
-.spw:has(>.nplay.abs)>textarea.mnote{padding-right:34px!important}
 .nplaymsg{display:none;font-size:12px;color:#8a6a2a;background:#FFF6E0;border-radius:6px;padding:4px 8px;margin:2px 0 4px;font-family:Calibri,Carlito,sans-serif;font-style:normal}
 .nplaymsg.on{display:block}
 </style><style>
@@ -1954,7 +1958,10 @@ set();b.addEventListener('click',function(){off=!off;try{localStorage.setItem('c
  function fit(t){ if(!t.offsetParent) return; t.style.height='auto'; t.style.height=(t.scrollHeight+2)+'px'; }
  function fill(){ areas().forEach(t=>{ const v=N[t.dataset.n]; if(v&&document.activeElement!==t) t.value=v.t||''; fit(t); }); }
  let ref=null, saving=false, again=false;
- async function flush(){ if(!ref) return; if(saving){ again=true; return; } saving=true; try{ await ref.set({n:N}); }catch(e){} saving=false; if(again){ again=false; flush(); } }
+ async function pull(){ if(!ref) return false; try{ const sn=await ref.get(); const R=(sn.exists&&sn.data()&&sn.data().n)||{}; let ch=false;
+   for(const k in R){ if(!N[k]||(R[k].u||0)>(N[k].u||0)){ N[k]=R[k]; ch=true; } }
+   if(ch){ try{ localStorage.setItem(LS,JSON.stringify(N)); }catch(e){} fill(); if(typeof txAll==='function') txAll(); } return true; }catch(e){ return false; } }
+ async function flush(){ if(!ref) return; if(saving){ again=true; return; } saving=true; try{ await pull(); await ref.set({n:N}); }catch(e){} saving=false; if(again){ again=false; flush(); } }
  function mark(k,txt){ document.querySelectorAll('.nsaved[data-n="'+k+'"]').forEach(s=>s.textContent=txt); }
  let T={};
  document.addEventListener('input',ev=>{ const t=ev.target; if(!t.classList||!t.classList.contains('mnote')) return; fit(t);
@@ -1980,6 +1987,7 @@ set();b.addEventListener('click',function(){off=!off;try{localStorage.setItem('c
    for(const k in N){ if(!R[k]||(N[k].u||0)>(R[k].u||0)) push=true; }
    try{ localStorage.setItem(LS,JSON.stringify(N)); }catch(e){}
    fill(); txAll(); if(push) flush();
+   setInterval(()=>{ if(!saving) pull(); },20000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pull(); });
  }catch(e){ ref=null; } })();
 })();
 </script><script>
@@ -2110,11 +2118,25 @@ set();b.addEventListener('click',function(){off=!off;try{localStorage.setItem('c
  function e1(w){ const o=new Set(); for(let i=0;i<=w.length;i++){ const a=w.slice(0,i),b=w.slice(i);
    if(b) o.add(a+b.slice(1)); if(b.length>1) o.add(a+b[1]+b[0]+b.slice(2));
    for(const c of AB){ if(b) o.add(a+c+b.slice(1)); o.add(a+c+b); } } return o; }
- function sugg(word){ const w=word.toLowerCase(); const ok=x=>D.has(x)||USER.has(x); let c=[...e1(w)].filter(ok);
-   const rank=x=>(T.has(x)?T.get(x):1e6); c.sort((x,y)=>rank(x)-rank(y));
-   if(c.length<3&&w.length<=12){ const s=new Set(c), c2=[]; for(const x of e1(w)){ for(const y of e1(x)){ if(!s.has(y)&&ok(y)&&T.has(y)){ s.add(y); c2.push(y); } } } c2.sort((x,y)=>rank(x)-rank(y)); c=c.concat(c2); }
-   for(let i=1;i<w.length;i++){ const a=w.slice(0,i),b=w.slice(i); if(a.length>1&&b.length>1&&T.has(a)&&T.has(b)){ c.push(a+' '+b); break; } }
-   const cap=word[0]===word[0].toUpperCase(); return c.slice(0,4).map(x=>cap?x[0].toUpperCase()+x.slice(1):x); }
+ let BYLEN=null;
+ function dl(a,b,max){ const n=a.length,m=b.length; if(Math.abs(n-m)>max) return max+1; let p2=null,p1=new Array(m+1),c;
+   for(let j=0;j<=m;j++) p1[j]=j;
+   for(let i=1;i<=n;i++){ c=new Array(m+1); c[0]=i; let best=c[0];
+     for(let j=1;j<=m;j++){ const cost=a[i-1]===b[j-1]?0:1; let v=Math.min(p1[j]+1,c[j-1]+1,p1[j-1]+cost);
+       if(p2&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) v=Math.min(v,p2[j-2]+1); c[j]=v; if(v<best) best=v; }
+     if(best>max) return max+1; p2=p1; p1=c; }
+   return p1[m]; }
+ function sugg(word){ const w=word.toLowerCase().replace(/[’']s$/,''); load();
+   if(!BYLEN){ BYLEN={}; const add=x=>{ (BYLEN[x.length]=BYLEN[x.length]||[]).push(x); }; D.forEach(add); USER.forEach(add); }
+   const max=w.length<=4?1:(w.length<=8?2:3); const found=[];
+   for(let L=w.length-max;L<=w.length+max;L++){ const arr=BYLEN[L]; if(!arr) continue;
+     for(const x of arr){ const d=dl(w,x,max); if(d<=max) found.push([x,d]); } }
+   const EX=new Set(EXTRA);
+   const score=([x,d])=>d*100000+(x[0]!==w[0]?40000:0)+(T.has(x)?T.get(x)/1:(EX.has(x)?15000:60000));
+   found.sort((A,B)=>score(A)-score(B));
+   let out=found.slice(0,4).map(f=>f[0]);
+   for(let i=1;i<w.length;i++){ const a=w.slice(0,i),b=w.slice(i); if(a.length>1&&b.length>1&&T.has(a)&&T.has(b)&&T.get(a)<5000&&T.get(b)<5000){ out.push(a+' '+b); break; } }
+   out=out.slice(0,5); const cap=word[0]===word[0].toUpperCase(); return out.map(x=>cap?x[0].toUpperCase()+x.slice(1):x); }
  const esc=t=>t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
  const WRX=/[A-Za-zÀ-ÿ’']+(?:-[A-Za-zÀ-ÿ’']+)*/g;
  const PROPS=['fontFamily','fontSize','fontWeight','fontStyle','lineHeight','letterSpacing','wordSpacing','textTransform','textIndent','paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','boxSizing','textAlign','tabSize'];
@@ -2149,27 +2171,42 @@ set();b.addEventListener('click',function(){off=!off;try{localStorage.setItem('c
  const hh=s=>{ s=(s||'').trim(); let x=5381; for(let i=0;i<s.length;i++) x=((x*33)+s.charCodeAt(i))>>>0; return x.toString(16); };
  const PLAY='<svg viewBox="0 0 24 24" width="14" height="14"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
  const STOP='<svg viewBox="0 0 24 24" width="13" height="13"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></svg>';
- let A=null, cur=null, stopAt=0;
+ const MIC='<svg viewBox="0 0 24 24" width="13" height="13"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z" fill="currentColor"/></svg>';
+ let A=null, cur=null, stopAt=0, Q={}, qref=null;
  function stop(){ if(A) A.pause(); if(cur){ cur.classList.remove('playing'); cur.innerHTML=PLAY; } cur=null; }
- function btnFor(t){ if(t._nb) return t._nb; const b=document.createElement('button'); b.type='button'; b.className='nplay'; b.innerHTML=PLAY; b.dataset.n=t.dataset.n;
-   const fl=t.closest('.fld.mynote')&&t.closest('.fld.mynote').querySelector('.fl');
-   if(fl){ fl.appendChild(b); } else { const w=t.closest('.spw')||t.parentElement; w.style.position='relative'; b.classList.add('abs'); w.appendChild(b); }
-   const msg=document.createElement('div'); msg.className='nplaymsg'; (fl?fl.parentElement:b.parentElement).insertBefore(msg,(fl?fl.nextSibling:null));
-   b._msg=msg; b._t=t; t._nb=b; return b; }
- function state(t){ const b=btnFor(t), a=NA[t.dataset.n]; b.classList.remove('none','stale','ok');
-   if(!a){ b.classList.add('none'); b.title='Aún sin audio'; return; }
-   if(a[2]!==hh(t.value)){ b.classList.add('stale'); b.title='Audio del texto anterior'; } else { b.classList.add('ok'); b.title='Escuchar'; } }
+ function btns(t){ if(t._nb) return t._nb; const box=document.createElement('span'); box.className='nbox';
+   const mic=document.createElement('button'); mic.type='button'; mic.className='nmic'; mic.innerHTML=MIC; mic.title='Esta es mi versión final: hacer el audio';
+   const pl=document.createElement('button'); pl.type='button'; pl.className='nplay'; pl.innerHTML=PLAY; pl.title='Escuchar';
+   box.append(mic,pl); const fd=t.closest('.fld.mynote'), fl=fd&&fd.querySelector('.fl');
+   if(fl){ fl.appendChild(box); } else { const w=t.closest('.spw')||t.parentElement; w.style.position='relative'; box.classList.add('abs'); w.appendChild(box); }
+   const msg=document.createElement('div'); msg.className='nplaymsg'; if(fl) fl.after(msg); else box.parentElement.appendChild(msg);
+   const o={box,mic,pl,msg,t}; mic._o=o; pl._o=o; t._nb=o; return o; }
+ function say(o,txt){ o.msg.textContent=txt; o.msg.classList.add('on'); clearTimeout(o._tm); o._tm=setTimeout(()=>o.msg.classList.remove('on'),4500); }
+ function state(t){ const o=btns(t), k=t.dataset.n, a=NA[k], h=hh(t.value), q=Q[k];
+   o.pl.classList.remove('ok','stale'); o.pl.style.display=a?'':'none'; if(a){ o.pl.classList.add(a[2]===h?'ok':'stale'); o.pl.title=a[2]===h?'Escuchar':'Audio del texto anterior'; }
+   const pending=q&&q.h===h, done=a&&a[2]===h; o.mic.classList.toggle('pend',!!pending); o.mic.classList.toggle('done',!!done&&!pending);
+   o.mic.title=pending?'Pedido: Claude hará el audio':(done?'El audio ya está hecho con este texto':'Esta es mi versión final: hacer el audio'); }
  function all(){ document.querySelectorAll('textarea.mnote').forEach(t=>{ if(t.offsetParent) state(t); }); }
- document.addEventListener('click',ev=>{ const b=ev.target.closest('.nplay'); if(!b) return; ev.preventDefault(); ev.stopPropagation();
-   const t=b._t, a=NA[b.dataset.n], m=b._msg;
-   if(!a){ m.textContent='Aún sin audio. Cuando termines el texto, dile a Claude que te haga el audio. · No audio yet.'; m.classList.add('on'); setTimeout(()=>m.classList.remove('on'),4000); return; }
+ async function saveQ(){ try{ localStorage.setItem('club71-audioreq',JSON.stringify(Q)); }catch(e){} if(qref){ try{ await qref.set({r:Q}); }catch(e){} } }
+ document.addEventListener('click',ev=>{ const m=ev.target.closest('.nmic'), b=ev.target.closest('.nplay'); if(!m&&!b) return; ev.preventDefault(); ev.stopPropagation();
+   if(m){ const o=m._o, k=o.t.dataset.n, v=o.t.value.trim(); if(!v){ say(o,'El recuadro está vacío. · Empty box.'); return; }
+     const h=hh(v); if(NA[k]&&NA[k][2]===h&&!Q[k]){ say(o,'Este texto ya tiene su audio. · Audio already done.'); return; }
+     if(Q[k]&&Q[k].h===h){ delete Q[k]; saveQ(); state(o.t); say(o,'Pedido cancelado. · Request cancelled.'); return; }
+     Q[k]={t:v,h,u:Date.now()}; saveQ(); state(o.t); say(o,'✓ Pedido. Claude hará el audio de esta versión. · Audio requested.'); return; }
+   const o=b._o, a=NA[o.t.dataset.n]; if(!a) return;
    if(cur===b){ stop(); return; } stop();
-   if(b.classList.contains('stale')){ m.textContent='Este audio es del texto anterior: pídele a Claude que lo actualice. · Audio of the previous text.'; m.classList.add('on'); setTimeout(()=>m.classList.remove('on'),4000); }
+   if(b.classList.contains('stale')) say(o,'Este audio es del texto anterior: toca el micrófono para pedir el nuevo. · Audio of the previous text.');
    if(!A){ A=new Audio(SRC); A.preload='auto'; A.addEventListener('timeupdate',()=>{ if(cur&&A.currentTime>=stopAt) stop(); }); A.addEventListener('ended',stop); }
    cur=b; b.classList.add('playing'); b.innerHTML=STOP; stopAt=a[1];
    const go=()=>{ try{ A.currentTime=a[0]; }catch(e){} A.play().catch(()=>stop()); };
-   if(A.readyState>=1) go(); else A.addEventListener('loadedmetadata',go,{once:true}); A.load&&A.readyState<1&&A.load(); },true);
+   if(A.readyState>=1) go(); else { A.addEventListener('loadedmetadata',go,{once:true}); A.load(); } },true);
  document.addEventListener('input',ev=>{ const t=ev.target; if(t.classList&&t.classList.contains('mnote')) state(t); });
+ try{ Q=JSON.parse(localStorage.getItem('club71-audioreq')||'{}')||{}; }catch(e){ Q={}; }
+ (async()=>{ try{ if(!window.claude||!window.claude.use) return; const [d,u]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+   const uid=await u.id(); if(!uid) return; qref=d.doc('data/users/'+uid+'/audioreq'); const sn=await qref.get(); const R=(sn.exists&&sn.data()&&sn.data().r)||{};
+   for(const k in Q){ if(!R[k]||(Q[k].u||0)>(R[k].u||0)) R[k]=Q[k]; }
+   for(const k in R){ if(NA[k]&&NA[k][2]===R[k].h) delete R[k]; }
+   Q=R; saveQ(); all(); }catch(e){ qref=null; } })();
  addEventListener('partchange',()=>setTimeout(all,150)); setTimeout(all,1000); setInterval(all,2000);
 })();
 </script><script>
