@@ -99,7 +99,17 @@
  function tips(){ for(const k in P.mtips){ document.querySelectorAll('article#'+k).forEach(a=>{ if(a.dataset.tip) return; a.dataset.tip=1; const pr=a.querySelector('.prio')||a.querySelector('.desc'); if(pr) pr.insertAdjacentHTML('afterend',P.mtips[k]); }); }
   for(const k in P.btips){ const s=document.getElementById(k); if(!s||s.dataset.tip) continue; s.dataset.tip=1; const q=s.querySelector('.bvs-txt blockquote.bq'); if(q) q.insertAdjacentHTML('beforebegin',P.btips[k]); } }
  function pairs(){ for(const k in P.pairs){ const p=document.querySelector('article#'+k+' .wpop'); if(p&&!p.dataset.v2){ p.innerHTML=P.pairs[k]; p.dataset.v2='1'; } } }
- function go(){ wf(); frw(); pairs(); tips(); const main=document.getElementById('part-bev'); if(!main||main.dataset.ck) return; main.dataset.ck='1';
+
+ function slowFix(){ if(document.body.dataset.slow) return; document.body.dataset.slow='1';
+  const M={"menu/d/wine.mp3": 0.795, "menu/d/wine2.mp3": 0.822, "menu/d/wp4.mp3": 0.93, "menu/d/wp1.mp3": 0.93, "menu/d/wp6.mp3": 0.93, "menu/d/wp3.mp3": 0.93, "menu/d/wp9.mp3": 0.93, "menu/d/wp5.mp3": 0.93, "menu/d/wp7.mp3": 0.93, "menu/d/wp10.mp3": 0.93, "menu/d/wp8.mp3": 0.93, "menu/d/wp2.mp3": 0.93}; const pre={'sos/':0.83,'audio/':0.89};
+  const fac=s=>{ if(!s) return 0; if(M[s]) return M[s]; for(const p in pre) if(s.startsWith(p)) return pre[p]; return 0; };
+  const fmt=x=>{ x=Math.round(x); return Math.floor(x/60)+':'+String(x%60).padStart(2,'0'); };
+  const lab=(sp,f)=>{ if(!sp) return; const m=sp.textContent.trim().match(/^(\d+):(\d\d)$/); if(m) sp.textContent=fmt((+m[1]*60+ +m[2])/f); };
+  document.querySelectorAll('.ab[data-src][data-t]').forEach(e=>{ const f=fac(e.dataset.src); if(!f) return; e.dataset.t=e.dataset.t.split(',').map(x=>(+x/f).toFixed(2)).join(','); });
+  document.querySelectorAll('.splay[data-g]').forEach(b=>{ const a=document.querySelector('#'+b.dataset.g+' .ab[data-src]'); const f=a&&fac(a.dataset.src); if(f) lab(b.querySelector('span'),f); });
+  document.querySelectorAll('button.play[data-i]').forEach(b=>lab(b.querySelector('span'),0.89));
+ }
+ function go(){ wf(); frw(); pairs(); tips(); if(document.readyState!=='loading'){ try{ slowFix(); }catch(e){ console.warn(e); } } const main=document.getElementById('part-bev'); if(!main||main.dataset.ck) return; main.dataset.ck='1';
   const st=document.createElement('style'); st.textContent=P.css; document.head.appendChild(st);
   const tb=document.querySelector('nav.tabs button[data-p="bev"]'); if(tb) tb.textContent='Beverage';
   const toc=main.querySelector('ol.bv-toc'); if(toc){ toc.insertAdjacentHTML('afterbegin',P.toc1); toc.insertAdjacentHTML('beforeend',P.toc2); }
