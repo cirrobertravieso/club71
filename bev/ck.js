@@ -122,6 +122,25 @@
     if(el.closest('[data-b]')) continue;
     let h=el; while(h&&h!==pt&&(INL.has(h.tagName)||(h.tagName==='SPAN'&&!h.classList.contains('es')))&&h.parentElement&&h.parentElement!==pt) h=h.parentElement;
     if(!h||h===pt||h.closest('[data-b]')) continue; h.dataset.b='k'+(++n); } }); }
+
+ function rateInit(){ if(window.__rateInit) return; window.__rateInit=1;
+  const RATES=[0.5,0.75,1,1.25,1.5,2]; let R=1; try{ const v=parseFloat(localStorage.getItem('c71-rate')); if(RATES.includes(v)) R=v; }catch(e){}
+  const live=new Set(); const MP=HTMLMediaElement.prototype, op=MP.play;
+  const ap=a=>{ try{ a.preservesPitch=true; a.defaultPlaybackRate=R; a.playbackRate=R; }catch(e){} };
+  MP.play=function(){ live.add(this); ap(this); return op.apply(this,arguments); };
+  const lab=r=>(r===1?'1':String(r))+'×';
+  const st=document.createElement('style'); st.textContent='#ratebtn{min-width:46px;font-weight:700}#ratepop{position:fixed;z-index:60;display:none;background:#fff;border:1px solid #E3D2C6;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.15);padding:6px}#ratepop button{display:block;width:100%;border:0;background:none;font:inherit;font-size:15px;padding:8px 18px;border-radius:6px;cursor:pointer;color:#2B2B2B;text-align:center}#ratepop button.on{background:var(--terra,#B5532F);color:#fff;font-weight:700}#ratepop .rh{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8a7a70;text-align:center;padding:2px 0 6px}';
+  document.head.appendChild(st);
+  const host=document.getElementById('fsbtn')||document.getElementById('markbtn'); if(!host) return;
+  const b=document.createElement('button'); b.type='button'; b.id='ratebtn'; b.className=host.className; b.title='Velocidad del audio'; b.textContent=lab(R); host.parentNode.insertBefore(b,host);
+  const pop=document.createElement('div'); pop.id='ratepop'; pop.innerHTML='<div class="rh">Velocidad</div>'+RATES.slice().reverse().map(r=>'<button type="button" data-r="'+r+'">'+(r===1?'1× normal':lab(r))+'</button>').join(''); document.body.appendChild(pop);
+  const mark=()=>pop.querySelectorAll('button').forEach(x=>x.classList.toggle('on',+x.dataset.r===R));
+  const close=()=>{ pop.style.display='none'; };
+  b.addEventListener('click',e=>{ e.stopPropagation(); if(pop.style.display==='block'){ close(); return; } mark(); pop.style.display='block'; const r=b.getBoundingClientRect(); const w=pop.offsetWidth; pop.style.left=Math.max(6,Math.min(r.left+r.width/2-w/2,innerWidth-w-6))+'px'; pop.style.top=(r.bottom+8)+'px'; });
+  pop.addEventListener('click',e=>{ const x=e.target.closest('button[data-r]'); if(!x) return; e.stopPropagation(); R=+x.dataset.r; try{ localStorage.setItem('c71-rate',R); }catch(_){} b.textContent=lab(R); live.forEach(ap); document.querySelectorAll('audio').forEach(ap); close(); });
+  document.addEventListener('click',e=>{ if(!e.target.closest('#ratepop,#ratebtn')) close(); },true);
+  addEventListener('scroll',close,{passive:true});
+ }
  function go(){ wf(); frw(); pairs(); tips(); if(document.readyState!=='loading'){ try{ slowFix(); }catch(e){ console.warn(e); } } const main=document.getElementById('part-bev'); if(!main||main.dataset.ck) return; main.dataset.ck='1';
   const st=document.createElement('style'); st.textContent=P.css; document.head.appendChild(st);
   const tb=document.querySelector('nav.tabs button[data-p="bev"]'); if(tb) tb.textContent='Beverage';
@@ -133,5 +152,5 @@
   try{ bevImg(); }catch(e){ console.warn(e); }
  }
  if(document.getElementById('part-bev')) go(); else document.addEventListener('DOMContentLoaded',go);
- if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>{ go(); cxInit(); try{ tagB(); }catch(e){ console.warn(e); } }); else { go(); cxInit(); try{ tagB(); }catch(e){ console.warn(e); } }
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>{ go(); cxInit(); try{ tagB(); }catch(e){ console.warn(e); } try{ rateInit(); }catch(e){ console.warn(e); } }); else { go(); cxInit(); try{ tagB(); }catch(e){ console.warn(e); } try{ rateInit(); }catch(e){ console.warn(e); } }
 })();
