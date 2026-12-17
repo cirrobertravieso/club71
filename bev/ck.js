@@ -68,12 +68,12 @@
  let cxSide=null,cxFab=null,cxCurPart=null;
  function cxDrawer(on){ if(!cxSide) return; cxSide.classList.toggle('cx-drawer-on',on); document.body.classList.toggle('cx-dim',on&&cxSide.classList.contains('cx-float')); }
  function cxSideInit(){
-  cxSide=document.createElement('nav'); cxSide.id='cxside'; cxSide.innerHTML='<div class="cxs-h"><span>Contents</span><button type="button" class="cxs-top" title="Arriba">↑</button><button type="button" class="cxs-x" aria-label="Cerrar">✕</button></div><ul class="cxs-b"></ul>';
+  cxSide=document.createElement('nav'); cxSide.id='cxside'; cxSide.innerHTML='<div class="cxs-h"><span>Contents</span><button type="button" class="cxs-x" aria-label="Cerrar">✕</button></div><ul class="cxs-b"></ul>';
   document.body.appendChild(cxSide);
   cxFab=document.createElement('button'); cxFab.type='button'; cxFab.id='cxfab'; cxFab.setAttribute('aria-label','Índice'); cxFab.innerHTML='<i></i><i></i><i></i>'; document.body.appendChild(cxFab);
   cxFab.addEventListener('click',e=>{ e.stopPropagation(); cxDrawer(!cxSide.classList.contains('cx-drawer-on')); });
   cxSide.querySelector('.cxs-x').addEventListener('click',()=>cxDrawer(false));
-  cxSide.querySelector('.cxs-top').addEventListener('click',()=>{ window.scrollTo({top:0,behavior:'smooth'}); cxDrawer(false); });
+
   document.addEventListener('click',e=>{ if(cxSide.classList.contains('cx-drawer-on')&&cxSide.classList.contains('cx-float')&&!cxSide.contains(e.target)&&!cxFab.contains(e.target)) cxDrawer(false); });
   let raf=0; const upd=()=>{ if(raf) return; raf=requestAnimationFrame(()=>{ raf=0; cxSideUpd(); }); };
   addEventListener('scroll',upd,{passive:true}); addEventListener('resize',upd); addEventListener('partchange',()=>setTimeout(cxSideUpd,80)); document.addEventListener('click',()=>setTimeout(cxSideUpd,60));
@@ -83,7 +83,7 @@
   if(!M){ cxSide.classList.remove('cx-show'); cxFab.classList.remove('cx-show'); cxDrawer(false); cxCurPart=null; return; }
   if(cxCurPart!==M.pid){ cxCurPart=M.pid; const ul=cxSide.querySelector('.cxs-b'); ul.innerHTML=''; cxRows(M,ul); M.side=ul; }
   const ref=M.nodes.find(n=>n.el&&n.el.offsetParent); const box=ref?cxTop(M.main,ref.el):M.main; const gut=box.getBoundingClientRect().left;
-  const dock=gut>=176; cxSide.classList.toggle('cx-float',!dock); cxSide.classList.toggle('cx-dock',dock);
+  const dock=false; cxSide.classList.toggle('cx-float',!dock); cxSide.classList.toggle('cx-dock',dock);
   if(dock){ const w=Math.min(270,gut-22); cxSide.style.width=w+'px'; cxSide.style.left=Math.max(8,gut-w-14)+'px'; if(cxSide.classList.contains('cx-drawer-on')) cxDrawer(false); } else { cxSide.style.width=''; cxSide.style.left=''; }
   cxSide.classList.toggle('cx-show',dock); cxFab.classList.toggle('cx-show',!dock);
   // where am I
