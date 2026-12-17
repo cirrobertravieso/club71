@@ -109,6 +109,19 @@
   document.querySelectorAll('.splay[data-g]').forEach(b=>{ const a=document.querySelector('#'+b.dataset.g+' .ab[data-src]'); const f=a&&fac(a.dataset.src); if(f) lab(b.querySelector('span'),f); });
   document.querySelectorAll('button.play[data-i]').forEach(b=>lab(b.querySelector('span'),0.89));
  }
+
+ function tagB(){ if(document.body.dataset.tagb) return; document.body.dataset.tagb='1'; let n=0;
+  const SK='button,script,style,nav,input,textarea,select,svg,.sb,.splay,ol.toc,#cxside,#cxfab';
+  const INL=new Set(['B','STRONG','I','EM','A','SMALL','SUP','SUB','MARK','U','CODE','ABBR','Q','CITE']);
+  document.querySelectorAll('main.sheet.part').forEach(pt=>{ const W=document.createTreeWalker(pt,NodeFilter.SHOW_TEXT); let tn;
+   while(tn=W.nextNode()){ if(!tn.data.trim()) continue; const el=tn.parentElement; if(!el||el.closest(SK)) continue;
+    const es=el.closest('.es');
+    if(es){ if(es.dataset.b) continue; let base=null; const pv=es.previousElementSibling;
+      if(pv&&pv.dataset&&pv.dataset.b&&!/e$/.test(pv.dataset.b)) base=pv.dataset.b; else { const an=es.parentElement&&es.parentElement.closest('[data-b]'); if(an&&!/e$/.test(an.dataset.b)) base=an.dataset.b; }
+      if(base) es.dataset.b=base+'e'; continue; }
+    if(el.closest('[data-b]')) continue;
+    let h=el; while(h&&h!==pt&&(INL.has(h.tagName)||(h.tagName==='SPAN'&&!h.classList.contains('es')))&&h.parentElement&&h.parentElement!==pt) h=h.parentElement;
+    if(!h||h===pt||h.closest('[data-b]')) continue; h.dataset.b='k'+(++n); } }); }
  function go(){ wf(); frw(); pairs(); tips(); if(document.readyState!=='loading'){ try{ slowFix(); }catch(e){ console.warn(e); } } const main=document.getElementById('part-bev'); if(!main||main.dataset.ck) return; main.dataset.ck='1';
   const st=document.createElement('style'); st.textContent=P.css; document.head.appendChild(st);
   const tb=document.querySelector('nav.tabs button[data-p="bev"]'); if(tb) tb.textContent='Beverage';
@@ -120,5 +133,5 @@
   try{ bevImg(); }catch(e){ console.warn(e); }
  }
  if(document.getElementById('part-bev')) go(); else document.addEventListener('DOMContentLoaded',go);
- if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>{ go(); cxInit(); }); else { go(); cxInit(); }
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>{ go(); cxInit(); try{ tagB(); }catch(e){ console.warn(e); } }); else { go(); cxInit(); try{ tagB(); }catch(e){ console.warn(e); } }
 })();
