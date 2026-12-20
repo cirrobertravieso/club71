@@ -2207,7 +2207,7 @@ document.addEventListener('click',ev=>{const c=ev.target.closest('.kchip'), x=ev
  allBtn.addEventListener('click',()=>{ if(all){setAll(false);audio.pause();return;} setAll(true); play(cur||1,true); });
 })();
 </script>
-<div id="seltools"><button data-act="say">🔊</button><span class="sep"></span><button aria-label="Yellow" class="dot c-y" data-c="y"></button><button aria-label="Green" class="dot c-g" data-c="g"></button><button aria-label="Pink" class="dot c-p" data-c="p"></button><button aria-label="Blue" class="dot c-b" data-c="b"></button><span class="sep"></span><button class="rdb" data-act="red" title="Resaltar en rojo"><b>A</b> Rojo</button><button class="rdx" data-act="unred" title="Quitar el rojo">✕ Rojo</button></div>
+<div id="seltools"><button data-act="say">🔊</button><span class="sep"></span><button aria-label="Yellow" class="dot c-y" data-c="y"></button><button aria-label="Green" class="dot c-g" data-c="g"></button><button aria-label="Pink" class="dot c-p" data-c="p"></button><button aria-label="Blue" class="dot c-b" data-c="b"></button><span class="sep"></span><button class="rdb" data-act="red" title="Resaltar en rojo"><b>A</b> Rojo</button><button class="rdx" data-act="unred" title="Quitar el rojo o el marcador verde">✕ Quitar</button></div>
 <div id="markpop"><button data-act="say">🔊</button><button data-act="del">🗑 Quitar</button></div>
 <div id="trbox"></div>
 <div id="saytip"></div>
@@ -2244,7 +2244,7 @@ document.addEventListener('click',ev=>{const c=ev.target.closest('.kchip'), x=ev
  /* ---------- highlights: model ---------- */
  let marks=[]; const LS='club71-marks-'+location.pathname;
  try{ const j=JSON.parse(localStorage.getItem(LS)||'null'); if(Array.isArray(j)) marks=j; }catch(e){}
- const blocks={}; document.querySelectorAll('.sheet [data-b]').forEach(el=>{ blocks[el.dataset.b]=el; el.querySelectorAll('.ky').forEach(k=>{ const tn=textNodes(k)[0]; if(tn) k.dataset.k=el.dataset.b+':'+offsetIn(el,tn,0); }); el.__orig=el.innerHTML; });
+ const blocks={}; const regB=()=>document.querySelectorAll('.sheet [data-b]').forEach(el=>{ if(blocks[el.dataset.b]===el) return; blocks[el.dataset.b]=el; el.querySelectorAll('.ky').forEach(k=>{ const tn=textNodes(k)[0]; if(tn) k.dataset.k=el.dataset.b+':'+offsetIn(el,tn,0); }); el.__orig=el.innerHTML; }); regB(); window.c71Reg=()=>{ regB(); renderAll(); };
  function textNodes(el){ const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT); const out=[]; let n; while(n=w.nextNode()) out.push(n); return out; }
  function offsetIn(el,node,off){ if(node.nodeType!==3){ const r=document.createRange(); r.selectNodeContents(el); r.setEnd(node,off); return r.toString().length; }
    let t=0; for(const n of textNodes(el)){ if(n===node) return t+off; t+=n.data.length; } return t; }
