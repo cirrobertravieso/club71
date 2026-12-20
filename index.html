@@ -2207,7 +2207,7 @@ document.addEventListener('click',ev=>{const c=ev.target.closest('.kchip'), x=ev
  allBtn.addEventListener('click',()=>{ if(all){setAll(false);audio.pause();return;} setAll(true); play(cur||1,true); });
 })();
 </script>
-<div id="seltools"><button data-act="say">🔊</button><span class="sep"></span><button aria-label="Yellow" class="dot c-y" data-c="y"></button><button aria-label="Green" class="dot c-g" data-c="g"></button><button aria-label="Pink" class="dot c-p" data-c="p"></button><button aria-label="Blue" class="dot c-b" data-c="b"></button><span class="sep"></span><button class="rdb" data-act="red" title="Resaltar en rojo"><b>A</b> Rojo</button><button class="rdx" data-act="unred" title="Quitar el rojo o el marcador verde">✕ Quitar</button></div>
+<div id="seltools"><button data-act="say">🔊</button><span class="sep"></span><button aria-label="Yellow" class="dot c-y" data-c="y"></button><button aria-label="Green" class="dot c-g" data-c="g"></button><button aria-label="Pink" class="dot c-p" data-c="p"></button><button aria-label="Blue" class="dot c-b" data-c="b"></button><span class="sep"></span><button class="rdb" data-act="red" title="Resaltar en rojo"><b>A</b> Rojo</button><button class="rdx" data-act="unred" title="Quitar el rojo o el marcador de lo seleccionado">✕ Quitar</button></div>
 <div id="markpop"><button data-act="say">🔊</button><button data-act="del">🗑 Quitar</button></div>
 <div id="trbox"></div>
 <div id="saytip"></div>
@@ -2349,23 +2349,24 @@ document.addEventListener('click',ev=>{const c=ev.target.closest('.kchip'), x=ev
    const r=sel.getRangeAt(0); const anc=r.commonAncestorContainer; const ae=anc.nodeType===1?anc:anc.parentElement;
    if(!ae||!ae.closest('.sheet')) return;
    selRange=r.cloneRange(); selText=t; selLang=langOf(sel.anchorNode);
-   pop.style.display='none'; const anyRed=[...document.querySelectorAll('.sheet .ky:not(.koff)')].some(k=>r.intersectsNode(k)); tools.querySelector('.rdx').style.display=anyRed?'':'none'; place(tools,r.getBoundingClientRect()); const sr=r.getBoundingClientRect(); const bk=blockOf(r.startContainer); let tt=t; if(bk&&bk.contains(r.endContainer)){ const full=bk.textContent; let s=offsetIn(bk,r.startContainer,r.startOffset), e=offsetIn(bk,r.endContainer,r.endOffset); while(s>0&&WCH.test(full[s-1])&&WCH.test(full[s])) s--; while(e<full.length&&WCH.test(full[e])&&WCH.test(full[e-1])) e++; tt=full.slice(s,e).trim()||t; } trShow(tt,bk,()=>{ const tr=tools.getBoundingClientRect(); return {left:sr.left,width:sr.width,bottom:Math.max(sr.bottom,tr.bottom)}; }); }
+   pop.style.display='none'; const anyRed=[...document.querySelectorAll('.sheet .ky:not(.koff),.sheet mark.hl')].some(k=>r.intersectsNode(k)); tools.querySelector('.rdx').style.display=anyRed?'':'none'; place(tools,r.getBoundingClientRect()); const sr=r.getBoundingClientRect(); const bk=blockOf(r.startContainer); let tt=t; if(bk&&bk.contains(r.endContainer)){ const full=bk.textContent; let s=offsetIn(bk,r.startContainer,r.startOffset), e=offsetIn(bk,r.endContainer,r.endOffset); while(s>0&&WCH.test(full[s-1])&&WCH.test(full[s])) s--; while(e<full.length&&WCH.test(full[e])&&WCH.test(full[e-1])) e++; tt=full.slice(s,e).trim()||t; } trShow(tt,bk,()=>{ const tr=tools.getBoundingClientRect(); return {left:sr.left,width:sr.width,bottom:Math.max(sr.bottom,tr.bottom)}; }); }
  document.addEventListener('selectionchange',()=>{ clearTimeout(onSel.t); onSel.t=setTimeout(onSel,220); });
  [tools,pop].forEach(b=>b.addEventListener('mousedown',e=>e.preventDefault()));
  tools.addEventListener('click',e=>{ const btn=e.target.closest('button'); if(!btn) return; e.stopPropagation();
    if(btn.dataset.act==='say'){ say(selText.length>120?selText.slice(0,120):selText,selLang); return; }
    if(btn.dataset.c && selRange) addMark(selRange,btn.dataset.c);
    if(btn.dataset.act==='red' && selRange) redEdit(selRange,true);
-   if(btn.dataset.act==='unred' && selRange) redEdit(selRange,false); });
+   if(btn.dataset.act==='unred' && selRange){ unMark(selRange); redEdit(selRange,false); } });
  function selSpans(r){ const out=[]; for(const [b,el] of Object.entries(blocks)){ if(!r.intersectsNode(el)) continue;
      const s=el.contains(r.startContainer)?offsetIn(el,r.startContainer,r.startOffset):0;
      const e=el.contains(r.endContainer)?offsetIn(el,r.endContainer,r.endOffset):el.textContent.length;
      const full=el.textContent; let s2=s,e2=e; while(s2>0&&WCH.test(full[s2-1])&&WCH.test(full[s2])) s2--; while(e2<full.length&&WCH.test(full[e2])&&WCH.test(full[e2-1])) e2++;
      while(s2<e2&&/\s/.test(full[s2])) s2++; while(e2>s2&&/\s/.test(full[e2-1])) e2--;
      if(e2>s2) out.push([b,el,s2,e2]); } return out; }
+ function unMark(r){ const ch=new Set(); for(const [b,el,s,e] of selSpans(r)){ const n=marks.length; marks=marks.filter(m=>!(m.b===b&&m.s<e&&m.e>s)); if(marks.length!==n) ch.add(b); } ch.forEach(b=>renderBlock(b)); if(ch.size) save(); }
  function redEdit(r,on){ let ch=0;
    for(const [b,el,s,e] of selSpans(r)){
-     if(on){ reds.items=addR(reds.items,b,s,e); reds.rem=subR(reds.rem,b,s,e); }
+     if(on){ reds.items=addR(reds.items,b,s,e); }
      else { reds.rem=addR(reds.rem,b,s,e); reds.items=subR(reds.items,b,s,e); }
      renderBlock(b); ch++; }
    getSelection().removeAllRanges(); hideAll(); if(ch) saveReds(); }
