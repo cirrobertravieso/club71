@@ -1733,8 +1733,11 @@ document.addEventListener('click',ev=>{const c=ev.target.closest('.kchip'), x=ev
  wbtn.addEventListener('click',()=>{ mode=!mode; document.body.classList.toggle('wordmode',mode); wbtn.classList.toggle('on',mode); hideAll(); if(mode) say('Tap any word','en-US'); });
 
  /* ---------- highlights: model ---------- */
- let marks=[]; const LS='club71-marks-'+location.pathname;
- try{ const j=JSON.parse(localStorage.getItem(LS)||'null'); if(Array.isArray(j)) marks=j; }catch(e){}
+ let marks=[]; const LS='club71-marks-v2'; /* one key for every version of the page (the old key changed with each update) */
+ try{ const seen=new Set(), add=a=>{ if(Array.isArray(a)) a.forEach(m=>{ if(m&&m.id&&!seen.has(m.id)){ seen.add(m.id); marks.push(m); } }); };
+   add(JSON.parse(localStorage.getItem(LS)||'null'));
+   for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k&&k.indexOf('club71-marks-')===0&&k!==LS){ try{ add(JSON.parse(localStorage.getItem(k)||'null')); }catch(e){} } }
+   localStorage.setItem(LS,JSON.stringify(marks)); }catch(e){}
  const blocks={}; const regB=()=>document.querySelectorAll('.sheet [data-b]').forEach(el=>{ if(blocks[el.dataset.b]===el) return; blocks[el.dataset.b]=el; el.querySelectorAll('.ky').forEach(k=>{ const tn=textNodes(k)[0]; if(tn) k.dataset.k=el.dataset.b+':'+offsetIn(el,tn,0); }); el.__orig=el.innerHTML; }); regB(); window.c71Reg=()=>{ regB(); renderAll(); };
  function textNodes(el){ const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT); const out=[]; let n; while(n=w.nextNode()) out.push(n); return out; }
  function offsetIn(el,node,off){ if(node.nodeType!==3){ const r=document.createRange(); r.selectNodeContents(el); r.setEnd(node,off); return r.toString().length; }
@@ -1771,6 +1774,11 @@ document.addEventListener('click',ev=>{const c=ev.target.closest('.kchip'), x=ev
  function renderBlock(b){ const el=blocks[b]; if(!el) return; el.innerHTML=el.__orig;
    const rm=reds.rem.filter(r=>r.b===b); if(rm.length) cutKeys(el,rm);
    reds.items.filter(r=>r.b===b).forEach(r=>wrapRed(el,r.s,r.e));
+   const T=el.textContent; let moved=false; /* the text changed: find the marked words again */
+   marks.filter(m=>m.b===b&&m.t).forEach(m=>{ const t=m.t.trim(); if(!t||T.slice(m.s,m.e).trim()===t) return;
+     let best=-1, i=T.indexOf(t); while(i>=0){ if(best<0||Math.abs(i-m.s)<Math.abs(best-m.s)) best=i; i=T.indexOf(t,i+1); }
+     if(best>=0){ const L=Math.max(t.length,m.e-m.s); m.s=best; m.e=Math.min(T.length,best+L); if(T.slice(m.s,m.e).trim()!==t) m.e=best+t.length; moved=true; } });
+   if(moved){ saveLocal(); clearTimeout(window.__mvT); window.__mvT=setTimeout(()=>{ try{ flush(); }catch(e){} },600); }
    marks.filter(m=>m.b===b).sort((x,y)=>x.s-y.s).forEach(m=>wrap(el,m.s,m.e,m)); }
  function renderAll(){ Object.keys(blocks).forEach(b=>{ if(blocks[b].querySelector('mark.hl,.ky.u,.ky.koff')||marks.some(m=>m.b===b)||hasRed(b)) renderBlock(b); }); updCount(); renderList(); }
  const PN={dict:'Menu Dictionary',sos:'Sequence of Service',menu:'Menu'}; let view=null;
@@ -1792,8 +1800,8 @@ document.addEventListener('click',ev=>{const c=ev.target.closest('.kchip'), x=ev
    wR=false; if(dR){ dR=false; flushR(); } }
  let saveRT; function saveReds(){ reds.updated=Date.now(); saveRedsLocal(); clearTimeout(saveRT); saveRT=setTimeout(flushR,600); }
  let saveT; function save(){ saveLocal(); updCount(); renderList(); clearTimeout(saveT); saveT=setTimeout(flush,600); }
- (async function(){ try{
-   if(!window.claude||!window.claude.use) return;
+ (async function initDB(tries){ tries=tries||0; try{
+   if(!window.claude||!window.claude.use){ if(tries<5) setTimeout(()=>initDB(tries+1),2000); return; }
    const [d,u]=await Promise.all([window.claude.use('db'),window.claude.use('user')]); if(!d||!u) return;
    const uid=await u.id(); if(!uid) return; db=d; ref=db.doc('data/users/'+uid+'/marks');
    try{ refR=db.doc('data/users/'+uid+'/reds'); const sr=await refR.get(); const rd=sr.exists?(sr.data()||{}):null;
@@ -1803,7 +1811,7 @@ document.addEventListener('click',ev=>{const c=ev.target.closest('.kchip'), x=ev
    if(snap.exists){ const it=(snap.data()||{}).items; if(Array.isArray(it)){ const ids=new Set(it.map(m=>m.id)); const extra=marks.filter(m=>!ids.has(m.id)); marks=it.concat(extra); saveLocal(); renderAll(); if(extra.length) flush(); } }
    else if(marks.length) flush();
    syncEl.textContent='Guardado en tu cuenta ✓';
- }catch(e){ ref=null; } })();
+ }catch(e){ console.warn('marks sync',e); ref=null; if(tries<3) setTimeout(()=>initDB(tries+1),3000); } })();
  /* ---------- selection toolbar ---------- */
  const tools=document.getElementById('seltools'), pop=document.getElementById('markpop');
  let selRange=null, selText='', selLang='en-US', popId=null;
@@ -2236,6 +2244,7 @@ set();b.addEventListener('click',function(){off=!off;try{localStorage.setItem('c
 })();
 </script><style id="trb-css">
 .es:not(.tr-open){display:none!important}
+.fw-box .fw-bxi{margin-bottom:16px!important}
 #es{display:none!important}
 .trb{font:inherit;font-size:12px;font-style:normal;line-height:1.4;color:#9A6A55;background:none;border:1px solid #D9C3B8;border-radius:9px;padding:0 6px;margin:0 0 0 6px;cursor:pointer;vertical-align:baseline;display:inline-block;white-space:nowrap}
 .trb::before{content:"Traducción"}
