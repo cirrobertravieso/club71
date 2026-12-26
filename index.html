@@ -2234,4 +2234,53 @@ set();b.addEventListener('click',function(){off=!off;try{localStorage.setItem('c
  else if(w&&!location.hash&&w.y){ setTimeout(()=>scrollTo(0,w.y),300); }
  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
-</script></body></html>
+</script><style id="trb-css">
+.es:not(.tr-open){display:none!important}
+#es{display:none!important}
+.trb{font:inherit;font-size:12px;font-style:normal;line-height:1.4;color:#9A6A55;background:none;border:1px solid #D9C3B8;border-radius:9px;padding:0 6px;margin:0 0 0 6px;cursor:pointer;vertical-align:baseline;display:inline-block;white-space:nowrap}
+.trb::before{content:"Traducción"}
+.trb.on{color:#fff;background:#9A6A55;border-color:#9A6A55}
+.es.tr-open{display:block!important;border:1px solid #E5D6CC;border-radius:6px;padding:6px 10px!important;margin:6px 0 8px!important;background:#FBF7F3;font-size:inherit}
+</style>
+<script id="trb-js">
+(function(){
+ const SKIP='h1,h2,h3,h4,h5,h6,th,button,a,nav,.toc,label,select,option,summary,.bar,#seltools,#markpanel,#trbox';
+ function anchorOf(es){
+   const b=es.dataset.b;
+   if(b&&/e$/.test(b)){ const base=document.querySelector('[data-b="'+CSS.escape(b.slice(0,-1))+'"]'); if(base) return base; }
+   const pv=es.previousElementSibling; if(pv&&!pv.classList.contains('es')) return pv;
+   return es.parentElement;
+ }
+ function esOf(a){
+   const c=a.querySelector(':scope > .es'); if(c) return c;
+   if(a.dataset.b){ const e=document.querySelector('[data-b="'+CSS.escape(a.dataset.b)+'e"]'); if(e) return e; }
+   const nx=a.nextElementSibling; return nx&&nx.classList.contains('es')?nx:null;
+ }
+ function add(es){
+   es.setAttribute('data-trs','1');
+   if(es.closest(SKIP)) return; if(es.textContent.replace(/[\s·]/g,'').length<3) return;
+   const a=anchorOf(es); if(!a||a===document.body||a.closest(SKIP)||a.closest('.es')) return;
+   if(a.querySelector(':scope > .trb')||esOf(a)!==es) return;
+   if(getComputedStyle(a).textTransform==='uppercase') return;
+   const en=(a.contains(es)?a.textContent.replace(es.textContent,''):a.textContent).trim(); if(en.length<15) return;
+   const html='<button type="button" class="trb" aria-label="Traducción"></button>';
+   a.insertAdjacentHTML('beforeend',html);
+   if(typeof a.__orig==='string'&&a.__orig.indexOf('class="trb"')<0) a.__orig+=html;
+ }
+ function scan(){ document.querySelectorAll('.es:not([data-trs])').forEach(add); }
+ function closeAll(){ document.querySelectorAll('.es.tr-open').forEach(e=>e.classList.remove('tr-open')); document.querySelectorAll('.trb.on').forEach(b=>b.classList.remove('on')); }
+ document.addEventListener('click',ev=>{
+   const btn=ev.target.closest('.trb');
+   if(btn){ ev.preventDefault(); ev.stopPropagation();
+     const es=esOf(btn.parentElement); if(!es) return;
+     const open=!es.classList.contains('tr-open'); closeAll(); if(open){ es.classList.add('tr-open'); btn.classList.add('on'); } return; }
+   if(ev.target.closest('.es.tr-open')) return;
+   const s=getSelection(); if(s&&String(s).trim()) return;
+   closeAll();
+ },true);
+ let t; const later=()=>{ clearTimeout(t); t=setTimeout(scan,250); };
+ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>{ scan(); new MutationObserver(later).observe(document.body,{childList:true,subtree:true}); });
+ else { scan(); new MutationObserver(later).observe(document.body,{childList:true,subtree:true}); }
+})();
+</script>
+</body></html>
