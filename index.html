@@ -1855,36 +1855,12 @@ document.addEventListener('click',ev=>{const c=ev.target.closest('.kchip'), x=ev
      while(s2<e2&&/\s/.test(full[s2])) s2++; while(e2>s2&&/\s/.test(full[e2-1])) e2--;
      if(e2>s2) out.push([b,el,s2,e2]); } return out; }
  function unMark(r){ const ch=new Set(); for(const [b,el,s,e] of selSpans(r)){ const n=marks.length; marks=marks.filter(m=>!(m.b===b&&m.s<e&&m.e>s)); if(marks.length!==n) ch.add(b); } ch.forEach(b=>renderBlock(b)); if(ch.size) save(); }
- /* red in one language is mirrored in the other (EN block "x" <-> ES block "xe") */
- function pairOf(b){ if(/e$/.test(b)&&blocks[b.slice(0,-1)]) return b.slice(0,-1); if(blocks[b+'e']) return b+'e'; return null; }
- function redSegs(el,noB){ return [...el.querySelectorAll('.ky:not(.koff)')].filter(k=>k.textContent.trim()&&!(noB&&k.tagName==='B')).map(k=>keySpan(el,k)); }
- function redEdit(r,on){ let ch=0; const sp=selSpans(r), sel=new Set(sp.map(x=>x[0])), todo=[];
-   for(const [b,el,s,e] of sp){
-     const pb=pairOf(b);
-     if(pb&&!sel.has(pb)){ const mk=noB=>{ const segs=redSegs(el,noB), hit=[]; segs.forEach((g,i)=>{ if(g[0]<e&&g[1]>s) hit.push([g,i]); }); return {n:segs.length,idx:hit.map(h=>h[1]),whole:hit.length>0&&hit.every(([g])=>s<=g[0]&&e>=g[1])}; };
-       todo.push({b,pb,s,e,txt:el.textContent.slice(s,e),src:el.textContent,all:mk(false),nb:mk(true)}); }
+ function redEdit(r,on){ let ch=0;
+   for(const [b,el,s,e] of selSpans(r)){
      if(on){ reds.items=addR(reds.items,b,s,e); }
      else { reds.rem=addR(reds.rem,b,s,e); reds.items=subR(reds.items,b,s,e); }
      renderBlock(b); ch++; }
-   getSelection().removeAllRanges(); hideAll(); if(ch) saveReds();
-   todo.forEach(t=>mirrorRed(t,on)); }
- function setRed(b,a,z,on){ if(on) reds.items=addR(reds.items,b,a,z); else { reds.rem=addR(reds.rem,b,a,z); reds.items=subR(reds.items,b,a,z); } renderBlock(b); saveReds(); }
- function mirrorRed(t,on){ const tel=blocks[t.pb]; if(!tel) return;
-   if(!on){ if(!t.all.idx.length) return;
-     for(const [h,noB] of [[t.all,false],[t.nb,true]]){ if(!h.whole||!h.idx.length) continue; const ts=redSegs(tel,noB);
-       if(ts.length===h.n){ h.idx.forEach(i=>{ const [a,z]=ts[i]; reds.rem=addR(reds.rem,t.pb,a,z); reds.items=subR(reds.items,t.pb,a,z); }); renderBlock(t.pb); saveReds(); return; } } }
-   pairText(t).then(rg=>{ if(rg) setRed(t.pb,rg[0],rg[1],on); }); }
- async function pairText(t){ if(!SMP) return null; const tt=blocks[t.pb].textContent, toEs=/e$/.test(t.pb);
-   const L1=toEs?'English':'Spanish', L2=toEs?'Spanish':'English';
-   const prompt='Two versions of the same passage: one in English and one in Spanish. Part of the '+L1+' version is SELECTED.\n'+
-     'Find the words in the '+L2+' version that mean the same as the selection. Copy them EXACTLY as they appear in the '+L2+' version (same letters, accents, capitals and punctuation), only the matching part.\n'+
-     'Reply ONLY with JSON: {"m": "the copied '+L2+' words"} or {"m": ""} if there is no match.\n\n'+L1.toUpperCase()+': '+t.src.slice(0,2500)+'\n\nSELECTED: '+t.txt+'\n\n'+L2.toUpperCase()+': '+tt.slice(0,2500);
-   try{ let v; if(SMP.json) v=await SMP.json(prompt,{modelTier:'quick'}); else { const r=await SMP(prompt,{modelTier:'quick'}); v=JSON.parse(r.text.replace(/^[^{]*/,'').replace(/[^}]*$/,'')); }
-     const m=String(v&&v.m||'').trim(); if(!m) return null;
-     const hay=tt.toLowerCase(), nd=m.toLowerCase(), want=t.s/Math.max(1,t.src.length)*tt.length; let best=-1, i=hay.indexOf(nd);
-     while(i>=0){ if(best<0||Math.abs(i-want)<Math.abs(best-want)) best=i; i=hay.indexOf(nd,i+1); }
-     return best<0?null:[best,best+m.length];
-   }catch(e){ if(e&&e.code==='not_granted') SMP=null; return null; } }
+   getSelection().removeAllRanges(); hideAll(); if(ch) saveReds(); }
  function addMark(r,c){ let added=0;
    for(const [b,el] of Object.entries(blocks)){ if(!r.intersectsNode(el)) continue;
      const s=el.contains(r.startContainer)?offsetIn(el,r.startContainer,r.startOffset):0;
