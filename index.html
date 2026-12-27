@@ -1853,22 +1853,32 @@ document.addEventListener('click',ev=>{const c=ev.target.closest('.kchip'), x=ev
  [tools,pop].forEach(b=>b.addEventListener('mousedown',e=>e.preventDefault()));
  tools.addEventListener('click',e=>{ const btn=e.target.closest('button'); if(!btn) return; e.stopPropagation();
    if(btn.dataset.act==='say'){ say(selText.length>120?selText.slice(0,120):selText,selLang); return; }
-   if(btn.dataset.c && selRange) addMark(selRange,btn.dataset.c);
-   if(btn.dataset.act==='red' && selRange) redEdit(selRange,true);
-   if(btn.dataset.act==='unred' && selRange){ unMark(selRange); redEdit(selRange,false); } });
+   if(!selRange) return; const sp=selSpans(selRange);   /* the selection stays until you click outside */
+   if(btn.dataset.c) addMark(selRange,btn.dataset.c);
+   if(btn.dataset.act==='red') redEdit(sp,true);
+   if(btn.dataset.act==='unred'){ unMark(sp); redEdit(sp,false); }
+   keepSel(sp); });
+ function posAt(el,off){ const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT); let n, last=null;
+   while(n=w.nextNode()){ last=n; if(off<=n.data.length) return [n,off]; off-=n.data.length; }
+   return last?[last,last.data.length]:[el,0]; }
+ function keepSel(sp){ if(!sp.length) return; const a=sp[0], z=sp[sp.length-1], ea=blocks[a[0]], ez=blocks[z[0]]; if(!ea||!ez) return;
+   try{ const r=document.createRange(); const [n1,o1]=posAt(ea,a[2]), [n2,o2]=posAt(ez,z[3]); r.setStart(n1,o1); r.setEnd(n2,o2);
+     const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); selRange=r.cloneRange();
+     const anyRed=[...document.querySelectorAll('.sheet .ky:not(.koff),.sheet mark.hl')].some(k=>r.intersectsNode(k)); tools.querySelector('.rdx').style.display=anyRed?'':'none';
+     place(tools,r.getBoundingClientRect()); }catch(e){} }
  function selSpans(r){ const out=[]; for(const [b,el] of Object.entries(blocks)){ if(!r.intersectsNode(el)) continue;
      const s=el.contains(r.startContainer)?offsetIn(el,r.startContainer,r.startOffset):0;
      const e=el.contains(r.endContainer)?offsetIn(el,r.endContainer,r.endOffset):el.textContent.length;
      const full=el.textContent; let s2=s,e2=e; while(s2>0&&WCH.test(full[s2-1])&&WCH.test(full[s2])) s2--; while(e2<full.length&&WCH.test(full[e2])&&WCH.test(full[e2-1])) e2++;
      while(s2<e2&&/\s/.test(full[s2])) s2++; while(e2>s2&&/\s/.test(full[e2-1])) e2--;
      if(e2>s2) out.push([b,el,s2,e2]); } return out; }
- function unMark(r){ const ch=new Set(); for(const [b,el,s,e] of selSpans(r)){ const n=marks.length; marks=marks.filter(m=>!(m.b===b&&m.s<e&&m.e>s)); if(marks.length!==n) ch.add(b); } ch.forEach(b=>renderBlock(b)); if(ch.size) save(); }
- function redEdit(r,on){ let ch=0;
-   for(const [b,el,s,e] of selSpans(r)){
+ function unMark(sp){ const ch=new Set(); for(const [b,el,s,e] of sp){ const n=marks.length; marks=marks.filter(m=>!(m.b===b&&m.s<e&&m.e>s)); if(marks.length!==n) ch.add(b); } ch.forEach(b=>renderBlock(b)); if(ch.size) save(); }
+ function redEdit(sp,on){ let ch=0;
+   for(const [b,el,s,e] of sp){
      if(on){ reds.items=addR(reds.items,b,s,e); }
      else { reds.rem=addR(reds.rem,b,s,e); reds.items=subR(reds.items,b,s,e); }
      renderBlock(b); ch++; }
-   getSelection().removeAllRanges(); hideAll(); if(ch) saveReds(); }
+   if(ch) saveReds(); }
  function addMark(r,c){ let added=0;
    for(const [b,el] of Object.entries(blocks)){ if(!r.intersectsNode(el)) continue;
      const s=el.contains(r.startContainer)?offsetIn(el,r.startContainer,r.startOffset):0;
@@ -1876,8 +1886,8 @@ document.addEventListener('click',ev=>{const c=ev.target.closest('.kchip'), x=ev
      const full=el.textContent; let s2=s,e2=e; while(s2>0&&WCH.test(full[s2-1])&&WCH.test(full[s2])) s2--; while(e2<full.length&&WCH.test(full[e2])&&WCH.test(full[e2-1])) e2++;
      const sOk=s2, eOk=e2; if(eOk-sOk<1) continue; const s_=sOk, e_=eOk;
      const txt=full.slice(s_,e_); if(!txt.trim()) continue;
-     marks.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),b,s:s_,e:e_,c,t:txt.trim().slice(0,240)}); renderBlock(b); added++; }
-   getSelection().removeAllRanges(); hideAll(); if(added) save(); }
+     marks.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),b,s:s_,e:e_,c,t:txt.trim().slice(0,240)}); added++; }
+   if(added){ new Set(marks.slice(-added).map(m=>m.b)).forEach(b=>renderBlock(b)); save(); } }
  pop.addEventListener('click',e=>{ const btn=e.target.closest('button'); if(!btn||!popId) return; e.stopPropagation();
    const m=marks.find(x=>x.id===popId); if(!m) return;
    if(btn.dataset.act==='say') say(m.t, langOf(blocks[m.b]||sheet));
