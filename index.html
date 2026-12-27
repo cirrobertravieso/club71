@@ -65,7 +65,7 @@ body.wordmode #wordhint{display:block}
 #seltools.wb .wb-s:hover{box-shadow:inset 0 0 0 1px #5a5a5a}
 #seltools.wb .wb-s .wb-m:hover,#seltools.wb .wb-s .wb-a:hover{background:#4a4a4a}
 #seltools.wb .wb-s .wb-a{border-left:1px solid #666}
-#seltools.wb .wb-s:hover .wb-a{border-left-color:#8a8a8a}#seltools.wb .wb-m{display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:3px 5px 2px;border-radius:8px 0 0 8px}#seltools.wb .wb-a{padding:3px 5px;border-radius:0 8px 8px 0;border-left:1px solid #555;font-size:11px}#seltools.wb .wb-bar{display:block;width:18px;height:4px;border-radius:1px;background:#FFF176}#seltools.wb #wb-fc{background:#C62828}#seltools.wb .wb-ia{font:700 16px/1 Georgia,'Times New Roman',serif;color:#fff}#seltools.wb .wb-p{display:none;position:absolute;top:calc(100% + 6px);left:0;background:#2B2B2B;border-radius:10px;padding:8px;box-shadow:0 4px 14px rgba(0,0,0,.35);flex-direction:column;gap:6px;min-width:170px}#seltools.wb .wb-p.open{display:flex}#seltools.wb .wb-ss{display:flex;gap:6px;flex-wrap:wrap}
+#seltools.wb .wb-s:hover .wb-a{border-left-color:#8a8a8a}#seltools.wb .wb-m{display:inline-flex;flex-direction:column;align-items:center;gap:2px;padding:3px 5px 2px;border-radius:8px 0 0 8px}#seltools.wb .wb-a{padding:3px 5px;border-radius:0 8px 8px 0;border-left:1px solid #555;font-size:11px}#seltools.wb .wb-bar{display:block;width:18px;height:4px;border-radius:1px;background:#FFFF00;box-shadow:0 0 0 1px rgba(255,255,255,.45)} /* BARS2 */#seltools.wb #wb-fc{background:#C62828}#seltools.wb .wb-ia{font:700 16px/1 Georgia,'Times New Roman',serif;color:#fff}#seltools.wb .wb-p{display:none;position:absolute;top:calc(100% + 6px);left:0;background:#2B2B2B;border-radius:10px;padding:8px;box-shadow:0 4px 14px rgba(0,0,0,.35);flex-direction:column;gap:6px;min-width:170px}#seltools.wb .wb-p.open{display:flex}#seltools.wb .wb-ss{display:flex;gap:6px;flex-wrap:wrap}
 #seltools.wb .wb-gr{display:grid;grid-template-columns:repeat(10,18px);gap:4px}
 #seltools.wb .wb-g5{grid-template-columns:repeat(5,24px);gap:5px}
 #seltools.wb .wb-tn{gap:0 4px}
@@ -1873,7 +1873,7 @@ document.addEventListener('click',ev=>{const c=ev.target.closest('.kchip'), x=ev
  /* Word-style toolbar: B I U, highlight colour and font colour (main part = last colour used, arrow = menu). Pressing the same again removes it. */
  const FAMF={y:'fc',g:'fc',p:'fc',b:'fc',hy:'hl',hg:'hl',hc:'hl',hp:'hl',hb:'hl',hk:'hl',B:'B',I:'I',U:'U'};
  const famOf=c=>FAMF[c]||(/^f:/.test(c)?'fc':/^h:/.test(c)?'hl':c); const COL={r:'#C62828',y:'#B07A00',g:'#2E7D32',p:'#C2185B',b:'#1565C0',hy:'#FFF176',hg:'#B9F6CA',hc:'#B2EBF2',hp:'#F8BBD0',hb:'#BBDEFB',hk:'#E0E0E0'};
- let WB={fc:'r',hl:'hy'}; try{ WB=Object.assign(WB,JSON.parse(localStorage.getItem('club71-wb')||'{}')); }catch(e){}
+ let WB={fc:'r',hl:'h:FFFF00'}; try{ WB=Object.assign(WB,JSON.parse(localStorage.getItem('club71-wb')||'{}')); }catch(e){}
  const wbBars=()=>{ const h=document.getElementById('wb-hl'), f=document.getElementById('wb-fc'); const cc=x=>COL[x]||(/^[fh]:/.test(x)?'#'+x.slice(2):null); if(h) h.style.background=cc(WB.hl)||'#FFF176'; if(f) f.style.background=cc(WB.fc)||'#C62828'; }; wbBars();
  const blankAt=(t,i)=>/\s/.test(t[i]||' ');
  function covered(sp,test){ for(const [b,el,s,e] of sp){ const t=el.textContent; for(let i=s;i<e;i++){ if(blankAt(t,i)) continue; if(!marks.some(m=>m.b===b&&m.s<=i&&m.e>i&&test(m.c))) return false; } } return true; }
