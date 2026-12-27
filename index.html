@@ -1887,8 +1887,8 @@ document.addEventListener('click',ev=>{const c=ev.target.closest('.kchip'), x=ev
      while(n=w.nextNode()){ const L=n.data.length; for(let i=Math.max(s,o);i<Math.min(e,o+L);i++){ if(/\s/.test(n.data[i-o])) continue; const p=n.parentElement;
          const red=p.closest('.ky')&&!p.closest('.koff'); const other=p.closest('mark.c-y,mark.c-g,mark.c-p,mark.c-b'); if(!red||other) return false; } o+=L; } } return true; }
  function done(sp){ new Set(sp.map(x=>x[0])).forEach(b=>renderBlock(b)); save(); }
- function applyC(sp,c){ if(c==='r'){ if(isRed(sp)) redEdit(sp,false); else { if(cutMarks(sp,x=>famOf(x)==='fc')) done(sp); redEdit(sp,true); } return; }
-   if(covered(sp,x=>x===c)) cutMarks(sp,x=>x===c); else { cutMarks(sp,x=>famOf(x)===famOf(c)); addMarks(sp,c); } done(sp); }
+ function applyC(sp,c){ if(c==='r'){ if(isRed(sp)) return; else { if(cutMarks(sp,x=>famOf(x)==='fc')) done(sp); redEdit(sp,true); } return; }
+   const tog=(c==='B'||c==='I'||c==='U'); if(covered(sp,x=>x===c)){ if(!tog) return; cutMarks(sp,x=>x===c); } else { cutMarks(sp,x=>famOf(x)===famOf(c)); if(famOf(c)==='fc') redEdit(sp,false); addMarks(sp,c); } done(sp); }
  tools.addEventListener('click',e=>{ const btn=e.target.closest('button'); if(!btn) return; e.stopPropagation();
    if(btn.dataset.act==='say'){ say(selText.length>120?selText.slice(0,120):selText,selLang); return; }
    if(btn.dataset.act!=='menu'&&!btn.closest('.wb-p')) tools.querySelectorAll('.wb-p.open').forEach(x=>x.classList.remove('open'));
@@ -1953,9 +1953,9 @@ document.addEventListener('click',ev=>{const c=ev.target.closest('.kchip'), x=ev
    if(ev.target.closest('#seltools,#markpop,#markpanel,#trbox,.bar')) return;
    if(ev.target.closest('button,a')){ hideAll(); return; }
    if(synth && (mode||ev.ctrlKey||ev.metaKey) && ev.target.closest('.sheet')){
-     const r=wordAt(ev.clientX,ev.clientY); const mkw=ev.target.closest('mark.hl'); if(r){ ev.preventDefault(); hideAll(); say(r.w,langOf(r.node)); if(mkw){ popId=mkw.dataset.id; tools.style.display='none'; place(pop,mkw.getBoundingClientRect()); } else showTip(r.w,ev.clientX,ev.clientY); } return; }
+     const r=wordAt(ev.clientX,ev.clientY); const mkw=ev.target.closest('mark.hl'); if(r){ ev.preventDefault(); hideAll(); say(r.w,langOf(r.node)); showTip(r.w,ev.clientX,ev.clientY); } return; }
    const mk=ev.target.closest('mark.hl');
-   if(mk && !String(getSelection()).trim()){ popId=mk.dataset.id; tools.style.display='none'; place(pop,mk.getBoundingClientRect()); const mm=marks.find(x=>x.id===popId); if(mm){ const mr=mk.getBoundingClientRect(); trShow(mm.t,blocks[mm.b],()=>{ const pr=pop.getBoundingClientRect(); return {left:mr.left,width:mr.width,bottom:Math.max(mr.bottom,pr.bottom)}; }); } return; }
+   /* NOPOP1 */ if(mk && !String(getSelection()).trim()){ hideAll(); const mm=marks.find(x=>x.id===mk.dataset.id); if(mm){ const mr=mk.getBoundingClientRect(); trShow(mm.t,blocks[mm.b],()=>mr); } return; }
    if(!String(getSelection()).trim()) hideAll();
  },true);
  /* ---------- panel ---------- */
